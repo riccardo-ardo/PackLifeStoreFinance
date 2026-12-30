@@ -2426,7 +2426,7 @@ function renderSettlement(){
 
     ${vatBulkToolHTML()}
 
-    <div class="section-head"><h2>Partner payouts</h2><span class="hint">Actual money transferred — separate from Orders and Transactions. Skip a month and it just carries forward.</span></div>
+    <div class="section-head"><h2>Partner payouts</h2><span class="hint">Money transferred, plus home costs paid from the company account — separate from Orders and Transactions. Skip a month and it just carries forward.</span></div>
     <div class="banner blue">This tracks what's <b>actually been paid</b> against what's been earned overall (all months combined), not just ${selectedMonth}. Log a payment whenever you actually transfer money to someone — the balance below updates automatically and never resets on its own.</div>
     <div class="grid grid-3">
       ${[...DB.meta.partners, "Chris"].map(p=>{
@@ -3167,7 +3167,7 @@ function applyDataPatch(file){
   reader.onload = e=>{
     try{
       const patch = JSON.parse(e.target.result);
-      if(patch.kind!=="pls-finance-patch" || !Array.isArray(patch.add||[]) || !Array.isArray(patch.update||[]) || !Array.isArray(patch.addTransactions||[]) || !Array.isArray(patch.addTicketSales||[]) || !Array.isArray(patch.updateTicketSales||[])) throw new Error("not a PLS HQ correction file");
+      if(patch.kind!=="pls-finance-patch" || !Array.isArray(patch.add||[]) || !Array.isArray(patch.update||[]) || !Array.isArray(patch.addTransactions||[]) || !Array.isArray(patch.addTicketSales||[]) || !Array.isArray(patch.updateTicketSales||[]) || !Array.isArray(patch.addPayouts||[])) throw new Error("not a PLS HQ correction file");
       if(!storageReady || (remoteMissing && jsonbinConfigured())){ toast("Wait until the data has loaded (and been copied across) first"); return; }
       const same = (a,b)=> ((a==null||a==="")? (b==null||b===""||b===0) : String(a)===String(b)) || (Number(a)===Number(b) && a!=="" && b!=="" && a!=null && b!=null);
       const have = new Set(DB.orders.map(o=>o.id));
@@ -3181,6 +3181,10 @@ function applyDataPatch(file){
       const tkExists = t=>DB.ticketSales.some(x=>x.id===t.id || (String(x.invNo)===String(t.invNo) && x.date===t.date && Number(x.costToClient)===Number(t.costToClient)));
       const tkAdds = (patch.addTicketSales||[]).filter(t=>t && t.id && !tkExists(t));
       const tkAlready = (patch.addTicketSales||[]).length - tkAdds.length;
+      // partner payouts are skipped if the same id, or the same partner + date + amount + note, is already there
+      const poExists = p=>DB.payouts.some(x=>x.id===p.id || (x.partner===p.partner && x.date===p.date && Number(x.amount)===Number(p.amount) && (x.note||"")===(p.note||"")));
+      const poAdds = (patch.addPayouts||[]).filter(p=>p && p.id && TEAM.includes(p.partner) && Number.isFinite(Number(p.amount)) && !poExists(p));
+      const poAlready = (patch.addPayouts||[]).length - poAdds.length;
       // corrections to ticket sales that already exist: several entries may share an id (one per state the ticket could be in);
       // the ticket is left alone if it already has the new values, and counted as "edited since" only if none of them fits
       const tkUps = []; let tkChanged = 0, tkMissing = 0;
@@ -3203,8 +3207,10 @@ function applyDataPatch(file){
         if(!ok){ changedSince++; return; }
         ups.push({o,u});
       });
-      if(!adds.length && !ups.length && !txAdds.length && !tkAdds.length && !tkUps.length){ toast("Nothing to do — this file has already been applied"+(changedSince+tkChanged? ` (${changedSince+tkChanged} lines were changed since and left alone)`:"")); return; }
+      if(!adds.length && !ups.length && !txAdds.length && !tkAdds.length && !tkUps.length && !poAdds.length){ toast("Nothing to do — this file has already been applied"+(changedSince+tkChanged? ` (${changedSince+tkChanged} lines were changed since and left alone)`:"")); return; }
       const msg = `${patch.description? patch.description+"\n\n" : ""}This will add ${adds.length} order line${adds.length===1?"":"s"}, correct ${ups.length} existing order line${ups.length===1?"":"s"}, add ${txAdds.length} transaction${txAdds.length===1?"":"s"}, add ${tkAdds.length} ticket sale${tkAdds.length===1?"":"s"} and correct ${tkUps.length} existing ticket sale${tkUps.length===1?"":"s"}.`
+        + (poAdds.length? `\nIt will also log ${poAdds.length} partner payout line${poAdds.length===1?"":"s"}: ${TEAM.map(n=>[n, poAdds.filter(p=>p.partner===n).reduce((a,p)=>a+Number(p.amount),0)]).filter(x=>x[1]).map(x=>x[0]+" "+R(x[1])).join(", ")}.` : "")
+        + (poAlready? `\n${poAlready} payout line(s) are already there or not valid and will be skipped.` : "")
         + (alreadyThere? `\n${alreadyThere} line(s) are already there and will be skipped.` : "")
         + (txAlready? `\n${txAlready} transaction(s) are already there and will be skipped.` : "")
         + (tkAlready? `\n${tkAlready} ticket sale(s) are already there and will be skipped.` : "")
@@ -3214,11 +3220,12 @@ function applyDataPatch(file){
       if(!confirm(msg)) return;
       adds.forEach(o=>DB.orders.push(o));
       txAdds.forEach(t=>DB.transactions.push(t));
+      poAdds.forEach(p=>DB.payouts.push(p));
       tkAdds.forEach(t=>DB.ticketSales.push(t));
       tkUps.forEach(({t,u})=>{ Object.entries(u.set||{}).forEach(([k,v])=>{ t[k] = v; }); });
       ups.forEach(({o,u})=>{ Object.entries(u.set||{}).forEach(([k,v])=>{ o[k] = v; }); (u.unset||[]).forEach(k=>{ delete o[k]; }); });
       saveDB(true); render();
-      toast(`Added ${adds.length} order line${adds.length===1?"":"s"}, corrected ${ups.length}, added ${txAdds.length} transaction${txAdds.length===1?"":"s"}, added ${tkAdds.length} ticket sale${tkAdds.length===1?"":"s"}, corrected ${tkUps.length}`);
+      toast(`Added ${adds.length} order line${adds.length===1?"":"s"}, corrected ${ups.length}, added ${txAdds.length} transaction${txAdds.length===1?"":"s"}, added ${tkAdds.length} ticket sale${tkAdds.length===1?"":"s"}, corrected ${tkUps.length}${poAdds.length? `, logged ${poAdds.length} payout lines` : ""}`);
     }catch(err){
       console.error(err);
       toast("Couldn't read that file — "+(err.message||err));
