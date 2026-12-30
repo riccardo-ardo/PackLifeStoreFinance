@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PLS HQ — Pack Life Store</title>
+<title>PLS Finance Hub — Pack Life Store</title>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -300,21 +300,9 @@ tr.total-row td{font-weight:700;background:var(--surface-alt);border-top:1px sol
     <div class="brand">
       <div class="brand-mark">PL</div>
       <div class="brand-text">
-        <div class="t1">PLS HQ</div>
+        <div class="t1">PLS Finance</div>
         <div class="t2">Pack Life Store</div>
       </div>
-    </div>
-
-    <div class="nav-group">
-      <div class="nav-label">PLS HQ</div>
-      <a class="nav-item nav-link" href="hub.html"><span class="ic">◈</span>Dashboard</a>
-      <a class="nav-item nav-link" href="whatsapp-inbox.html"><span class="ic">💬</span>WhatsApp</a>
-      <a class="nav-item nav-link active" href="index_2.html"><span class="ic">💰</span>Finances</a>
-      <a class="nav-item nav-link" href="PUMA_to_WIX_Converter.html"><span class="ic">⇄</span>PUMA → WIX Converter</a>
-      <a class="nav-item nav-link" href="daily-updates.html"><span class="ic">📋</span>Daily Updates</a>
-      <a class="nav-item nav-link" href="social-media.html"><span class="ic">📣</span>Social Media</a>
-      <a class="nav-item nav-link" href="contacts.html"><span class="ic">☎</span>Contacts</a>
-      <a class="nav-item nav-link" href="trainer-programme.html"><span class="ic">🏋</span>Trainer Programme</a>
     </div>
 
     <div class="nav-group">
@@ -370,8 +358,7 @@ tr.total-row td{font-weight:700;background:var(--surface-alt);border-top:1px sol
 /* ============================================================
    PLS HQ — application script
    Single-file app. Data lives in Firebase Firestore (document
-   pls_ops/finance), the same Firebase project and team logins as
-   the Hub, Daily Updates, Social Media and Contacts pages.
+   pls_ops/finance), using the team's Firebase logins.
    ============================================================ */
 
 // Same Firebase project as the other PLS HQ pages (these web-app values are public by design — access is
@@ -672,7 +659,7 @@ function showLoginGate(){
           <div class="field"><label>Password</label><input type="password" id="loginPassword"></div>
           <button class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="doLogin()">Sign in</button>
           <div id="loginError" style="color:var(--red);font-size:12px;margin-top:10px;display:none;"></div>
-          <p class="hint" style="margin:12px 0 0;">Same login as the Hub, Daily Updates and the other PLS HQ pages.</p>
+          <p class="hint" style="margin:12px 0 0;">Use your team login.</p>
         </div>
       </div>`;
     document.body.appendChild(el);
@@ -3069,7 +3056,7 @@ vatSupplierDefaults: ${JSON.stringify(vatDefaults())}</p>
 
       <div class="card card-lg" style="grid-column:1/-1;">
         <div class="stat-label" style="margin-bottom:12px;">Shared storage (Firebase)</div>
-        <p style="font-size:13px;color:var(--text-secondary);">PLS HQ Finance saves to the same Firebase project as the Hub, Daily Updates and Social Media pages, and uses the same team logins. Every save checks nobody else saved a newer version first, and the screen updates by itself when a teammate saves.</p>
+        <p style="font-size:13px;color:var(--text-secondary);">PLS Finance saves to your Firebase project and uses your team logins. Every save checks nobody else saved a newer version first, and the screen updates by itself when a teammate saves.</p>
         <div class="field-row">
           <div class="field"><label>Signed in as</label><input type="text" value="${esc(fbAuth && fbAuth.currentUser? fbAuth.currentUser.email : 'not signed in')}" disabled></div>
           <div class="field"><label>Status</label><input type="text" value="${syncState}" disabled></div>
